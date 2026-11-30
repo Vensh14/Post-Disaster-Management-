@@ -1,0 +1,14 @@
+# Images and models (too large)
+*.jpg
+*.jpeg
+*.pth
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+mobilenet_env/
+
+# MATLAB / OS
+*.asv
+Thumbs.db
