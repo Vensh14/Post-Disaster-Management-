@@ -1,0 +1,2 @@
+Category,Model,Loss,Num_Classes,Train_Images,Validation_Images,Test_Images,Best_Epoch,Best_Validation_F1,Accuracy,Precision,Recall,F1,AUC
+Garbage,ShuffleNetV2,Weighted_Cross_Entropy,2,554,119,119,2,0.9744441956305664,0.9663865546218487,0.9676314970432617,0.9663865546218487,0.9641180129526411,0.9205128205128205

@@ -1,0 +1,2 @@
+Category,Model,Loss,Num_Classes,Train_Images,Validation_Images,Test_Images,Best_Epoch,Best_Validation_F1,Accuracy,Precision,Recall,F1,AUC
+Landslide,ShuffleNetV2,Weighted_Cross_Entropy,2,554,119,119,8,0.9213367869148328,0.8571428571428571,0.8517204445039497,0.8571428571428571,0.85370550136062,0.8493617021276596

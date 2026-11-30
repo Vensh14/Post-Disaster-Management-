@@ -1,0 +1,2 @@
+Category,Model,Loss,Num_Classes,Train_Images,Validation_Images,Test_Images,Best_Epoch,Best_Validation_F1,Accuracy,Precision,Recall,F1,AUC
+Garbage,ShuffleNetV2,Focal_Loss,2,554,119,119,3,0.9827138547726784,0.957983193277311,0.956824785989162,0.957983193277311,0.9559476239152849,0.9852564102564103

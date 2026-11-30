@@ -1,0 +1,2 @@
+Category,Model,Loss,Num_Classes,Train_Images,Validation_Images,Test_Images,Best_Epoch,Best_Validation_F1,Accuracy,Precision,Recall,F1,AUC
+Distance,MobileNetV3,Focal_Loss,3,554,119,119,18,0.7081232492997199,0.7815126050420168,0.7818860877684408,0.7815126050420168,0.7811124449779911,0.9114975305522991

@@ -1,0 +1,31 @@
+Category,Level,Count,Percentage
+Landslide,0,153,19.32
+Landslide,1,639,80.68
+fallen_Tree,0,396,50.0
+fallen_Tree,1,396,50.0
+Struc_Damage,0,685,86.49
+Struc_Damage,1,107,13.51
+Garbage,0,695,87.75
+Garbage,1,97,12.25
+Coverage,0,12,1.52
+Coverage,1,189,23.86
+Coverage,2,290,36.62
+Coverage,3,301,38.01
+Visibility,0,13,1.64
+Visibility,1,142,17.93
+Visibility,2,304,38.38
+Visibility,3,333,42.05
+Occlusion,0,5,0.63
+Occlusion,1,53,6.69
+Occlusion,2,194,24.49
+Occlusion,3,540,68.18
+Scene Context,0,59,7.45
+Scene Context,1,361,45.58
+Scene Context,2,250,31.57
+Scene Context,3,122,15.4
+Side,0,129,16.29
+Side,1,528,66.67
+Side,2,135,17.05
+Distance,0,332,41.92
+Distance,1,327,41.29
+Distance,2,133,16.79

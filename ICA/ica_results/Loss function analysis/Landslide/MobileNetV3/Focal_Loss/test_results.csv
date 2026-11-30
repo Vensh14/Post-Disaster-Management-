@@ -1,0 +1,2 @@
+Category,Model,Loss,Num_Classes,Train_Images,Validation_Images,Test_Images,Best_Epoch,Best_Validation_F1,Accuracy,Precision,Recall,F1,AUC
+Landslide,MobileNetV3,Focal_Loss,2,554,119,119,11,0.8941587504567045,0.9159663865546218,0.9135654261704682,0.9159663865546218,0.9131881013274874,0.8953191489361703

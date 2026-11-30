@@ -1,0 +1,11 @@
+Category,Loss,TP,TN,FP,FN,Correct,Misclassified,Accuracy
+Landslide,Focal_Loss,91,18,7,3,109,10,0.916
+fallen_Tree,Focal_Loss,49,52,9,9,101,18,0.8487
+Struc_Damage,Focal_Loss,4,101,0,14,105,14,0.8824
+Garbage,Weighted_Cross_Entropy,12,104,0,3,116,3,0.9748
+Coverage,Weighted_Cross_Entropy,,,,,74,45,0.6218
+Visibility,Weighted_Cross_Entropy,,,,,80,39,0.6723
+Occlusion,Cross_Entropy,,,,,90,29,0.7563
+Scene Context,Weighted_Cross_Entropy,,,,,75,44,0.6303
+Side,Focal_Loss,,,,,92,27,0.7731
+Distance,Focal_Loss,,,,,93,26,0.7815
