@@ -3,7 +3,11 @@ generate_distortions.py  -  makes standard synthetic distortions for IQA_v2
 
 Recipe: distortion TYPES from ImageNet-C (Hendrycks & Dietterich, ICLR 2019) and KADID-10k
         (Lin et al., QoMEX 2019), 5 levels each, mild -> strong.
-        Noise, brightness, JPEG, pixelate: ImageNet-C severity values unchanged.
+        Noise, brightness, JPEG: ImageNet-C severity values unchanged.
+        Pixelate (changed 2026-12-16): ImageNet-C scale factors made 1.7-4 px blocks on a 2,048 px
+        photo (almost invisible) and the 0.6 factor gave uneven blocks, so L1 scored worse than L2.
+        Now the block size is a fraction of the short side, log-spaced; L5 = the relative block
+        size of ImageNet-C severity 5 (4 px on 224 px = 1.8 % of the side).
         Blur and contrast: ImageNet-C values are for 224 px images and start too strong for
         full-size phone photos, so they are log-spaced (x2 per level) as a fraction of the
         image's short side, from barely visible (L1) to about ImageNet-C severity 3 (L5).
@@ -14,6 +18,7 @@ Run (venv active; the script can sit in IQA_v2\ or IQA_v2\Programes\):
     pip install numpy opencv-python pillow
     python generate_distortions.py              # default settings below
     python generate_distortions.py --test 5     # quick test on 5 images only
+    python generate_distortions.py --only pixelate   # redo one type only; other images and log rows kept
 
 Input : originals\metadata_final.csv (site_group + fold) + originals\*.jpg
 Output: reference\<image_id>.jpg                     (resized clean copy = FR reference)
@@ -40,7 +45,7 @@ LEVELS = {
     "darken":         [0.75, 0.6, 0.45, 0.3, 0.2],             # multiply V (under-exposure, KADID-style)
     "contrast":       [0.8, 0.65, 0.5, 0.35, 0.2],             # (x-mean)*c + mean
     "jpeg":           [25, 18, 15, 10, 7],                     # JPEG quality
-    "pixelate":       [0.6, 0.5, 0.4, 0.3, 0.25],              # down-scale factor (digital zoom)
+    "pixelate":       [0.002, 0.004, 0.007, 0.012, 0.018],    # block size / short side (v1 used 0.6..0.25 scale)
 }
 TYPES = list(LEVELS)
 
@@ -95,8 +100,10 @@ def contrast(x, c, rng, s):
 
 def pixelate(x, c, rng, s):
     h, w = x.shape[:2]
-    small = cv2.resize(x, (max(1, int(w * c)), max(1, int(h * c))), interpolation=cv2.INTER_AREA)
-    return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
+    b = max(2, round(c * s))                          # block size in px (whole number -> even blocks)
+    small = cv2.resize(x, (math.ceil(w / b), math.ceil(h / b)), interpolation=cv2.INTER_AREA)
+    big = cv2.resize(small, (small.shape[1] * b, small.shape[0] * b), interpolation=cv2.INTER_NEAREST)
+    return big[:h, :w], f"block={b}px"
 
 FUNCS = dict(gaussian_noise=gaussian_noise, shot_noise=shot_noise, defocus_blur=defocus_blur,
              motion_blur=motion_blur, brightness=brightness, darken=darken, contrast=contrast,
@@ -128,6 +135,7 @@ def main():
     default_root = here if os.path.isdir(os.path.join(here, "originals")) else os.path.dirname(here)
     ap.add_argument("--root", default=default_root)
     ap.add_argument("--test", type=int, default=0, help="only the first N images")
+    ap.add_argument("--only", choices=TYPES, help="regenerate one type only; keeps all other images and log rows")
     a = ap.parse_args()
 
     orig = os.path.join(a.root, "originals")
@@ -137,6 +145,7 @@ def main():
         sys.exit("metadata_final.csv not found in originals\\")
     rows = list(csv.DictReader(open(meta_path, newline="", encoding="utf-8")))
     rows.sort(key=lambda r: r["image_id"])
+    all_rows = list(rows)                               # type assignment uses the position in the full list
     if a.test:
         rows = rows[: a.test]
 
@@ -146,18 +155,32 @@ def main():
     log_path = os.path.join(a.root, "synthetic_log.csv")
     cols = ["file", "image_id", "site_id", "site_group", "scene_id", "fold", "type", "level", "parameter",
             "extra", "seed", "width", "height", "reference_file"]
-    log = open(log_path, "w", newline="", encoding="utf-8")
-    w = csv.DictWriter(log, fieldnames=cols)
-    w.writeheader()
+    old_log = []
+    if a.only:
+        if not os.path.exists(log_path):
+            sys.exit("--only needs an existing synthetic_log.csv")
+        old_log = list(csv.DictReader(open(log_path, newline="", encoding="utf-8")))
+        keep_ids = {r["image_id"] for r in old_log if r["type"] == a.only}
+        rows = [r for r in rows if r["image_id"] in keep_ids]
+        print(f"--only {a.only}: {len(rows)} originals, {len(rows) * 5} images to regenerate")
+    new_rows = []
+
+    class _W:                                           # collects rows; written at the end
+        def writerow(self, d): new_rows.append(d)
+    w = _W()
 
     t0, n = time.time(), 0
     for i, r in enumerate(rows):
         ref = load_reference(os.path.join(orig, r["file"]))
         ref_name = f"{r['image_id']}.jpg"
-        ref.save(os.path.join(ref_dir, ref_name), quality=SAVE_QUALITY)
+        if not a.only:                                  # --only keeps the existing references
+            ref.save(os.path.join(ref_dir, ref_name), quality=SAVE_QUALITY)
         x = np.asarray(ref, np.float32) / 255.0
         s = min(x.shape[:2])                            # short side in px (blur sizes are fractions of it)
-        for t in types_for(i):
+        idx = next(k for k, m in enumerate(all_rows) if m["image_id"] == r["image_id"])
+        for t in types_for(idx):
+            if a.only and t != a.only:
+                continue
             for lvl, c in enumerate(LEVELS[t], 1):
                 seed = seed_for(r["image_id"], t, lvl)
                 rng = np.random.default_rng(seed)
@@ -170,7 +193,7 @@ def main():
                 else:
                     y = FUNCS[t](x, c, rng, s)
                     if isinstance(y, tuple):
-                        y, extra = y[0], f"angle={y[1]}"
+                        y, extra = y[0], (y[1] if isinstance(y[1], str) else f"angle={y[1]}")
                     to_pil(y).save(os.path.join(out_dir, name), quality=SAVE_QUALITY)
                 w.writerow(dict(file=f"synthetic/{t}/L{lvl}/{name}", image_id=r["image_id"],
                                 site_id=r.get("site_id", ""), site_group=r.get("site_group", ""), scene_id=r.get("scene_id", ""),
@@ -182,8 +205,16 @@ def main():
             el = time.time() - t0
             print(f"  {i + 1}/{len(rows)} originals, {n} images, {el / 60:.1f} min "
                   f"(~{el / (i + 1) * (len(rows) - i - 1) / 60:.0f} min left)")
-    log.close()
-    print("\nDone:", n, "distorted images  |  log:", log_path)
+    if a.only:                                          # replace that type's rows, keep the order of the log
+        fresh = {x["file"]: x for x in new_rows}
+        out = [fresh.get(x["file"], x) if x["type"] == a.only else x for x in old_log]
+    else:
+        out = new_rows
+    with open(log_path, "w", newline="", encoding="utf-8") as log:
+        wr = csv.DictWriter(log, fieldnames=cols)
+        wr.writeheader()
+        wr.writerows(out)
+    print("\nDone:", n, "distorted images  |  log:", log_path, f"({len(out)} rows)")
 
 
 if __name__ == "__main__":

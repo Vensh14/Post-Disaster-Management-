@@ -50,6 +50,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", type=int, default=0, help="only the first N rows")
     ap.add_argument("--no-lpips", action="store_true", help="SSIM only (no torch needed)")
+    ap.add_argument("--redo", help="delete this type's rows from the output first, then score them again (e.g. pixelate)")
     a = ap.parse_args()
 
     log_path = os.path.join(ROOT, "synthetic_log.csv")
@@ -78,10 +79,16 @@ def main():
             with torch.no_grad():
                 return float(lp(t(x), t(y)).item())
 
+    cols = ["file", "image_id", "site_group", "fold", "type", "level", "ssim", "lpips"]
+    if a.redo and os.path.exists(out_path):            # drop old scores of one type, keep the rest
+        old = list(csv.DictReader(open(out_path, newline="", encoding="utf-8")))
+        kept = [x for x in old if x["type"] != a.redo]
+        with open(out_path, "w", newline="", encoding="utf-8") as g:
+            wr = csv.DictWriter(g, fieldnames=cols); wr.writeheader(); wr.writerows(kept)
+        print(f"--redo {a.redo}: removed {len(old) - len(kept)} old rows")
     done = set()
     if os.path.exists(out_path):                       # resume
         done = {r["file"] for r in csv.DictReader(open(out_path, newline="", encoding="utf-8"))}
-    cols = ["file", "image_id", "site_group", "fold", "type", "level", "ssim", "lpips"]
     new = not os.path.exists(out_path)
     f = open(out_path, "a", newline="", encoding="utf-8")
     w = csv.DictWriter(f, fieldnames=cols)
@@ -113,11 +120,14 @@ def main():
     # short summary: mean score per type and level
     res = list(csv.DictReader(open(out_path, newline="", encoding="utf-8")))
     print("\nSaved:", out_path, "|", len(res), "rows")
-    print("Mean SSIM by type (L1 -> L5):")
-    for t in sorted({x["type"] for x in res}):
-        m = [np.mean([float(x["ssim"]) for x in res if x["type"] == t and x["level"] == str(k)] or [np.nan])
-             for k in range(1, 6)]
-        print(f"  {t:15s} " + "  ".join(f"{v:.3f}" for v in m))
+    for metric in ("ssim", "lpips"):
+        if not any(x[metric] for x in res):
+            continue
+        print(f"Mean {metric.upper()} by type (L1 -> L5):")
+        for t in sorted({x["type"] for x in res}):
+            m = [np.mean([float(x[metric]) for x in res if x["type"] == t and x["level"] == str(k) and x[metric]]
+                         or [np.nan]) for k in range(1, 6)]
+            print(f"  {t:15s} " + "  ".join(f"{v:.3f}" for v in m))
 
 
 if __name__ == "__main__":
