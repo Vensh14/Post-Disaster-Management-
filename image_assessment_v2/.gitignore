@@ -1,0 +1,11 @@
+.venv/
+.cache/
+__pycache__/
+public/
+synthetic/
+originals/*.jpg
+originals/*.jpeg
+originals/*.png
+*.tgz
+*.zip
+fr_scores_test.csv
